@@ -61,7 +61,7 @@ gradle.write_text(g,encoding="utf-8")
 tests=base/"test_project.py"
 tests.write_text(tests.read_text(encoding="utf-8")+'''
 v13=(base/'app/src/main/java/hu/alya/yoda/MainActivity.java').read_text()
-assert v13.count('ALYA_YODA_PAIR_TOKEN_REPLACE_WITH_PRIVATE_VALUE_')==1
+assert v13.count('ALYA_YODA_PAIR_TOKEN_REPLACE_WITH_PRIVATE_VALUE_')==2  # declaration and equality guard; never a real credential
 assert '.putString("pair",PREINSTALLED_PAIR).commit();' in v13
 assert v13.index('.putString("pair",PREINSTALLED_PAIR).commit();')<v13.index('initialPairStatus=acceptPairLink(getIntent());')
 v13js=(base/'app/src/main/assets/yodabridge/page.js').read_text()
