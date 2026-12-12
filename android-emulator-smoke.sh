@@ -17,6 +17,9 @@ collect_diagnostics() {
   adb shell dumpsys media.audio_policy > android-audio-policy.log || true
   adb shell dumpsys media_projection > android-media-projection.log || true
   adb shell dumpsys package "$PACKAGE" > android-package.log || true
+  # Official ChatGPT presence is an independent prerequisite, not proof of audio capture.
+  adb shell pm path com.openai.chatgpt > android-chatgpt-package.log 2>&1 || true
+  adb shell dumpsys media.audio_flinger > android-audio-flinger.log || true
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
@@ -83,3 +86,6 @@ if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | gre
   exit 1
 fi
 echo "Android process smoke test passed; voice capture NOT verified"
+if ! grep -q "^package:" android-chatgpt-package.log; then
+  echo "::notice::Official ChatGPT Android package absent in emulator; cross-app audio capture, original-audio mute, and RVC are unverified"
+fi
