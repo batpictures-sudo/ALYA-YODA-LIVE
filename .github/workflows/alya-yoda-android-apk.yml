@@ -72,6 +72,10 @@ jobs:
             android-activities.log
             android-window.log
             android-activity-top.log
+            android-audio.log
+            android-audio-policy.log
+            android-media-projection.log
+            android-package.log
             android-launch.png
           retention-days: 7
       - name: Publish installer
