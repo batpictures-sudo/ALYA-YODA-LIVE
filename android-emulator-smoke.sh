@@ -41,7 +41,8 @@ if grep -q 'topResumedActivity=.*com.google.android.apps.nexuslauncher/com.andro
   sleep 20
   collect_diagnostics
 fi
-PID=$(adb shell pidof "$PACKAGE" | tr -d '\r\n')
+PID=$(adb shell pidof "$PACKAGE" | tr -d '\r
+')
 if [ -z "$PID" ]; then
   echo "::error::Android process is not alive 20s after launch"
   grep -E -A 18 'FATAL EXCEPTION|Process: hu.alya.yoda|ANR in hu.alya.yoda' android-runtime.log | tail -100 || true
@@ -58,7 +59,12 @@ if ! grep -E '^[[:space:]]*(topResumedActivity|mResumedActivity)=' android-activ
   echo "::error::Android process is alive but app is not the resumed foreground activity"
   exit 1
 fi
-echo "Android resumed foreground activity verified"\n# Require a non-empty screen capture as diagnostic evidence, not proof of voice I/O.\nif [ ! -s android-launch.png ]; then\n  echo "::error::Emulator screenshot was not captured"\n  exit 1\nfi
+echo "Android resumed foreground activity verified"
+# Require a non-empty screen capture as diagnostic evidence, not proof of voice I/O.
+if [ ! -s android-launch.png ]; then
+  echo "::error::Emulator screenshot was not captured"
+  exit 1
+fi
 if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | grep -q 'hu.alya.yoda'; then
   echo "::error::Android crash/ANR found in runtime log"
   exit 1
