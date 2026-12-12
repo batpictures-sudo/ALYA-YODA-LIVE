@@ -49,6 +49,36 @@ jobs:
       - name: Assemble APK
         working-directory: android-one-icon
         run: gradle --no-daemon :app:assembleDebug
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run APK on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r $(find android-one-icon/app/build/outputs/apk/debug -name '*.apk' | head -1)
+            adb logcat -c
+            adb shell monkey -p hu.alya.yoda -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb logcat -d > android-runtime.log
+            adb shell pidof hu.alya.yoda
+            adb shell dumpsys activity activities > android-activities.log
+            if grep -A 8 'FATAL EXCEPTION' android-runtime.log | grep -q 'hu.alya.yoda'; then exit 1; fi
+      - name: Publish runtime diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALYA-ANDROID-RUNTIME-LOG
+          path: |
+            android-runtime.log
+            android-activities.log
+          retention-days: 7
       - name: Publish installer
         uses: actions/upload-artifact@v4
         with:
