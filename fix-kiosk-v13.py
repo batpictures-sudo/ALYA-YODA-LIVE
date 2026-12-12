@@ -25,7 +25,8 @@ once('        initialPairStatus=acceptPairLink(getIntent());\n',
         // No pairing links, browser sharing, or manual secret entry are needed.
         if(!getPreferences(MODE_PRIVATE).getString("pair","")
                 .matches("[A-Za-z0-9_-]{24,128}")) {
-            if(!PREINSTALLED_PAIR.equals("ALYA_YODA_PAIR_TOKEN_REPLACE_WITH_PRIVATE_VALUE_")\n                    && PREINSTALLED_PAIR.matches("[A-Za-z0-9_-]{24,128}"))
+            if(!PREINSTALLED_PAIR.equals("ALYA_YODA_PAIR_TOKEN_REPLACE_WITH_PRIVATE_VALUE_")
+                    && PREINSTALLED_PAIR.matches("[A-Za-z0-9_-]{24,128}"))
                 getPreferences(MODE_PRIVATE).edit()
                     .putString("pair",PREINSTALLED_PAIR).commit();
         }
