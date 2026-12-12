@@ -59,7 +59,15 @@ if ! grep -E '^[[:space:]]*(topResumedActivity|mResumedActivity)=' android-activ
   echo "::error::Android process is alive but app is not the resumed foreground activity"
   exit 1
 fi
-echo "Android resumed foreground activity verified"
+# Cross-check the window actually receiving input; resumed activity alone can be stale.
+# Android 14 reports mCurrentFocus or mFocusedApp in dumpsys window.
+FOCUS=$(grep -E 'mCurrentFocus=|mFocusedApp=' android-window.log | tail -2 || true)
+echo "Window focus: $FOCUS"
+if ! printf '%s\n' "$FOCUS" | grep -Fq "$PACKAGE"; then
+  echo "::error::Resumed activity belongs to Yoda, but Android window focus does not"
+  exit 1
+fi
+echo "Android resumed foreground activity and window focus verified"
 # Require a non-empty screen capture as diagnostic evidence, not proof of voice I/O.
 if [ ! -s android-launch.png ]; then
   echo "::error::Emulator screenshot was not captured"
