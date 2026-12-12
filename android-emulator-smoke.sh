@@ -17,7 +17,15 @@ collect_diagnostics() {
 }
 trap collect_diagnostics EXIT
 adb shell pm path "$PACKAGE" | grep -q '^package:'
-adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
+# Monkey can leave launcher AddItemActivity on top (observed in run 48983857381).
+# Start the resolved launcher component directly instead.
+COMPONENT=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PACKAGE" | tr -d '\r' | grep -E "^${PACKAGE}/" | tail -1)
+if [ -z "$COMPONENT" ]; then
+  echo "::error::Could not resolve Android launcher Activity for $PACKAGE"
+  exit 1
+fi
+echo "Starting component: $COMPONENT"
+adb shell am start -W -n "$COMPONENT"
 sleep 20
 collect_diagnostics
 PID=$(adb shell pidof "$PACKAGE" | tr -d '\r\n')
