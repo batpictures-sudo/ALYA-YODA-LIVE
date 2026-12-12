@@ -69,10 +69,19 @@ if ! grep -E '^[[:space:]]*(topResumedActivity|mResumedActivity)=' android-activ
 fi
 # Cross-check the window actually receiving input; resumed activity alone can be stale.
 # Android 14 reports mCurrentFocus or mFocusedApp in dumpsys window.
-FOCUS=$(grep -E 'mCurrentFocus=|mFocusedApp=' android-window.log | tail -2 || true)
-echo "Window focus: $FOCUS"
-if ! printf '%s\n' "$FOCUS" | grep -Fq "$PACKAGE"; then
-  echo "::error::Resumed activity belongs to Yoda, but Android window focus does not"
+# mFocusedApp may still name Yoda while mCurrentFocus belongs to an overlay.
+# Evaluate the actual input-focused window separately to prevent a false pass.
+CURRENT_FOCUS=$(grep 'mCurrentFocus=' android-window.log | tail -1 || true)
+FOCUSED_APP=$(grep 'mFocusedApp=' android-window.log | tail -1 || true)
+echo "Current window focus: $CURRENT_FOCUS"
+echo "Focused app record: $FOCUSED_APP"
+if [ -n "$CURRENT_FOCUS" ]; then
+  if ! printf '%s\n' "$CURRENT_FOCUS" | grep -Fq "$PACKAGE"; then
+    echo "::error::Yoda is resumed, but another window currently receives input"
+    exit 1
+  fi
+elif ! printf '%s\n' "$FOCUSED_APP" | grep -Fq "$PACKAGE"; then
+  echo "::error::Neither current window focus nor focused app confirms Yoda"
   exit 1
 fi
 echo "Android resumed foreground activity and window focus verified"
