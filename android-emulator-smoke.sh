@@ -31,6 +31,16 @@ sleep 2
 adb shell am start -W -n "$COMPONENT"
 sleep 20
 collect_diagnostics
+# Android emulator launcher may surface AddItemActivity after the app starts.
+# Retry only when this specific, observed system overlay has stolen focus.
+# Never count a live background process as a passing foreground check.
+if grep -q 'topResumedActivity=.*com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity' android-activities.log; then
+  echo "Launcher AddItemActivity stole focus; dismissing overlay and retrying explicit app launch"
+  adb shell am force-stop com.google.android.apps.nexuslauncher
+  adb shell am start -W -n "$COMPONENT"
+  sleep 20
+  collect_diagnostics
+fi
 PID=$(adb shell pidof "$PACKAGE" | tr -d '\r\n')
 if [ -z "$PID" ]; then
   echo "::error::Android process is not alive 20s after launch"
