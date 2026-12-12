@@ -49,14 +49,16 @@ if [ -z "$PID" ]; then
 fi
 echo "Alive PID: $PID"
 # A surviving background process alone does not establish a visible, usable app.
-if ! grep -Ei "mResumedActivity|topResumedActivity|ResumedActivity|mCurrentFocus|mFocusedApp" android-activities.log android-window.log | grep -Fq "$PACKAGE"; then
+# Match the current resumed Activity only. Broad matches can include stale task history
+# or a background app and falsely mark a non-visible application as passing.
+if ! grep -E '^[[:space:]]*(topResumedActivity|mResumedActivity)=' android-activities.log | grep -Fq "$PACKAGE"; then
   echo "::group::Foreground diagnosis"
   grep -Ei "resum|focus|top.*activ|mCurrentFocus|mFocusedApp" android-activities.log android-window.log android-activity-top.log | tail -70 || true
   echo "::endgroup::"
   echo "::error::Android process is alive but app is not the resumed foreground activity"
   exit 1
 fi
-echo "Android foreground activity verified"
+echo "Android resumed foreground activity verified"\n# Require a non-empty screen capture as diagnostic evidence, not proof of voice I/O.\nif [ ! -s android-launch.png ]; then\n  echo "::error::Emulator screenshot was not captured"\n  exit 1\nfi
 if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | grep -q 'hu.alya.yoda'; then
   echo "::error::Android crash/ANR found in runtime log"
   exit 1
