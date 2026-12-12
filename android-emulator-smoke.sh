@@ -12,6 +12,11 @@ collect_diagnostics() {
   adb shell dumpsys activity activities > android-activities.log || true
   adb shell dumpsys window > android-window.log || true
   adb shell dumpsys activity top > android-activity-top.log || true
+  # Audio routing/capture state is diagnostic only; it cannot prove ChatGPT voice interception.
+  adb shell dumpsys audio > android-audio.log || true
+  adb shell dumpsys media.audio_policy > android-audio-policy.log || true
+  adb shell dumpsys media_projection > android-media-projection.log || true
+  adb shell dumpsys package "$PACKAGE" > android-package.log || true
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
