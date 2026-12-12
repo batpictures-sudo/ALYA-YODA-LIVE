@@ -6,14 +6,19 @@ APK=$(find android-one-icon/app/build/outputs/apk/debug -name '*.apk' -print -qu
 test -n "$APK"
 adb install -r "$APK"
 adb logcat -c
+# Preserve runtime evidence even when launch or foreground verification fails.
+collect_diagnostics() {
+  adb logcat -d > android-runtime.log || true
+  adb shell dumpsys activity activities > android-activities.log || true
+  adb shell dumpsys window > android-window.log || true
+  adb shell screencap -p /sdcard/alya-launch.png || true
+  adb pull /sdcard/alya-launch.png android-launch.png || true
+}
+trap collect_diagnostics EXIT
 adb shell pm path "$PACKAGE" | grep -q '^package:'
 adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
 sleep 20
-adb logcat -d > android-runtime.log
-adb shell dumpsys activity activities > android-activities.log
-adb shell dumpsys window > android-window.log
-adb shell screencap -p /sdcard/alya-launch.png
-adb pull /sdcard/alya-launch.png android-launch.png
+collect_diagnostics
 PID=$(adb shell pidof "$PACKAGE" | tr -d '\r\n')
 if [ -z "$PID" ]; then
   echo "::error::Android process is not alive 20s after launch"
@@ -21,6 +26,12 @@ if [ -z "$PID" ]; then
   exit 1
 fi
 echo "Alive PID: $PID"
+# A surviving background process alone does not establish a visible, usable app.
+if ! adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|ResumedActivity" | grep -q "$PACKAGE"; then
+  echo "::error::Android process is alive but app is not the resumed foreground activity"
+  exit 1
+fi
+echo "Android foreground activity verified"
 if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | grep -q 'hu.alya.yoda'; then
   echo "::error::Android crash/ANR found in runtime log"
   exit 1
