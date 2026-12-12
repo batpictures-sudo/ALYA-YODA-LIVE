@@ -71,6 +71,7 @@ jobs:
             android-runtime.log
             android-activities.log
             android-window.log
+            android-activity-top.log
             android-launch.png
           retention-days: 7
       - name: Publish installer
