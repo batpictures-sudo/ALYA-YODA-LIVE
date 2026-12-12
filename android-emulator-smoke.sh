@@ -11,6 +11,7 @@ collect_diagnostics() {
   adb logcat -d > android-runtime.log || true
   adb shell dumpsys activity activities > android-activities.log || true
   adb shell dumpsys window > android-window.log || true
+  adb shell dumpsys activity top > android-activity-top.log || true
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
@@ -27,7 +28,10 @@ if [ -z "$PID" ]; then
 fi
 echo "Alive PID: $PID"
 # A surviving background process alone does not establish a visible, usable app.
-if ! adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|ResumedActivity" | grep -q "$PACKAGE"; then
+if ! grep -Ei "mResumedActivity|topResumedActivity|ResumedActivity|mCurrentFocus|mFocusedApp" android-activities.log android-window.log | grep -Fq "$PACKAGE"; then
+  echo "::group::Foreground diagnosis"
+  grep -Ei "resum|focus|top.*activ|mCurrentFocus|mFocusedApp" android-activities.log android-window.log android-activity-top.log | tail -70 || true
+  echo "::endgroup::"
   echo "::error::Android process is alive but app is not the resumed foreground activity"
   exit 1
 fi
