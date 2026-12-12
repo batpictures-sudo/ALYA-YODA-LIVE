@@ -25,6 +25,9 @@ if [ -z "$COMPONENT" ]; then
   exit 1
 fi
 echo "Starting component: $COMPONENT"
+# Reset launcher overlay observed in run 48989790418 before launching the app.
+adb shell input keyevent KEYCODE_HOME
+sleep 2
 adb shell am start -W -n "$COMPONENT"
 sleep 20
 collect_diagnostics
