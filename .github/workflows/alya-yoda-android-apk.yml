@@ -95,40 +95,7 @@ jobs:
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
           if [ "$(grep -c '^Product acceptance: BLOCKED$' "$report")" -ne 1 ] ||
-             [ "$(grep -Ec '^Android smoke test: (PASS \(process, foreground focus, screenshot\)|FAIL \(exit code [0-9]+\)) ||
-             grep -Eq '^(Product acceptance: PASS|ChatGPT playback captured: (YES|PASS)|Original ChatGPT audio muted: (YES|PASS)|SZUK YODA 300 live RVC output: (YES|PASS))$' "$report"; then
-            echo "::error::Inconsistent or unsupported Android voice acceptance verdict."
-            exit 1
-          fi
-          echo "::notice::Smoke test does not prove ChatGPT capture, muting or live RVC."
-      - name: Publish runtime diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-ANDROID-RUNTIME-LOG
-          path: |
-            android-runtime.log
-            android-activities.log
-            android-window.log
-            android-activity-top.log
-            android-audio.log
-            android-audio-policy.log
-            android-media-projection.log
-            android-package.log
-            android-chatgpt-package.log
-            android-chatgpt-capture-eligibility.log
-            android-audio-flinger.log
-            android-capture-capability-audit.log
-            android-voice-acceptance.txt
-            android-launch.png
-          retention-days: 7
-      - name: Publish installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-YODA-ANDROID-APK
-          path: android-one-icon/app/build/outputs/apk/debug/*.apk
-          retention-days: 7
- "$report")" -ne 1 ] ||
+             [ "$(grep -Ec '^Android smoke test: (PASS \\(process, foreground focus, screenshot\\)|FAIL \\(exit code [0-9]+\\))$' "$report")" -ne 1 ] ||
              grep -Eq '^(Product acceptance: PASS|ChatGPT playback captured: (YES|PASS)|Original ChatGPT audio muted: (YES|PASS)|SZUK YODA 300 live RVC output: (YES|PASS))$' "$report"; then
             echo "::error::Inconsistent or unsupported Android voice acceptance verdict."
             exit 1
