@@ -95,7 +95,7 @@ jobs:
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
           if [ "$(grep -c '^Product acceptance: BLOCKED$' "$report")" -ne 1 ] ||
-             [ "$(grep -Ec '^Android smoke test: (PASS \\(process, foreground focus, screenshot\\)|FAIL \\(exit code [0-9]+\\))$' "$report")" -ne 1 ] ||
+             [ "$(grep -Ec '^Android smoke test: (PASS \(process, foreground focus, screenshot\)|FAIL \(exit code [0-9]+\))$' "$report")" -ne 1 ] ||
              grep -Eq '^(Product acceptance: PASS|ChatGPT playback captured: (YES|PASS)|Original ChatGPT audio muted: (YES|PASS)|SZUK YODA 300 live RVC output: (YES|PASS))$' "$report"; then
             echo "::error::Inconsistent or unsupported Android voice acceptance verdict."
             exit 1
