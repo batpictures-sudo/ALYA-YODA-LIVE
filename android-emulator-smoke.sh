@@ -35,6 +35,8 @@ collect_diagnostics() {
     echo "It does not itself guarantee suppression of the target application's original speaker output."
   } > android-chatgpt-capture-eligibility.log
   adb shell dumpsys media.audio_flinger > android-audio-flinger.log || true
+  # Include eligibility audit in the existing uploaded diagnostics artifact.
+  cat android-chatgpt-capture-eligibility.log >> android-chatgpt-package.log
   # Manifest-level capability audit: declared permissions are not proof of capture.
   { echo "APK permissions:"; aapt dump permissions "$APK" 2>&1 || true; echo; echo "ChatGPT package:"; cat android-chatgpt-package.log 2>/dev/null || true; echo; echo "MediaProjection state:"; grep -Ei "projection|package|uid" android-media-projection.log | head -80 || true; } > android-capture-capability-audit.log
   adb shell screencap -p /sdcard/alya-launch.png || true
