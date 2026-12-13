@@ -96,6 +96,28 @@ if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | gre
   echo "::error::Android crash/ANR found in runtime log"
   exit 1
 fi
+# Distinguish an emulator smoke pass from the end-to-end voice acceptance criteria.
+# The current CI has no installed official ChatGPT app, no verified cross-app
+# capture/mute and no measured live RVC output. Do not silently promote a
+# successful launch to a product-ready APK.
+{
+  echo "Android smoke test: PASS (process, foreground focus, screenshot)"
+  echo "Official ChatGPT installed: $(grep -q '^package:' android-chatgpt-package.log && echo YES || echo NO)"
+  echo "ChatGPT playback captured: NOT TESTED"
+  echo "Original ChatGPT audio muted: NOT TESTED"
+  echo "SZUK YODA 300 live RVC output: NOT TESTED"
+  echo "Yoda wake word and koszonom send word: NOT TESTED"
+  echo "Product acceptance: BLOCKED"
+} | tee android-voice-acceptance.txt
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo '### Android voice acceptance (not an APK release)'
+    echo 'Smoke launch and focus: **PASS**.'
+    echo 'Official ChatGPT app: **not installed on this emulator**.'
+    echo 'Cross-app capture, original-audio mute, wake/send words and live SZUK YODA 300 RVC: **NOT VERIFIED**.'
+    echo 'Product acceptance: **BLOCKED**. This workflow success must not be interpreted as a working voice bridge.'
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
 echo "Android process smoke test passed; voice capture NOT verified"
 if ! grep -q "^package:" android-chatgpt-package.log; then
   echo "::notice::Official ChatGPT Android package absent in emulator; cross-app audio capture, original-audio mute, and RVC are unverified"
