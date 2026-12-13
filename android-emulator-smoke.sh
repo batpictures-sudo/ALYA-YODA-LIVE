@@ -29,7 +29,12 @@ collect_diagnostics() {
 finalize_smoke_test() {
   local status=$?
   trap - EXIT
-  collect_diagnostics
+  # Diagnostics were already captured after launch on the normal path. Do not
+  # overwrite that evidence on EXIT; only capture if an earlier command failed.
+  # In particular, keep the focus/window snapshot used for the verdict.
+  if [ "$status" -ne 0 ] && [ ! -s android-runtime.log ]; then
+    collect_diagnostics
+  fi
   if [ "$status" -ne 0 ]; then
     {
       echo "Android smoke test: FAIL (exit code $status)"
