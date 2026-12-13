@@ -100,6 +100,50 @@ jobs:
             echo "::error::Inconsistent or unsupported Android voice acceptance verdict."
             exit 1
           fi
+          # An emulator launch is never evidence of a working cross-app voice path.
+          # Require every untested capability to be explicitly recorded, exactly once.
+          for field in \
+            'ChatGPT playback captured: NOT TESTED' \
+            'Original ChatGPT audio muted: NOT TESTED' \
+            'SZUK YODA 300 live RVC output: NOT TESTED' \
+            'Yoda wake word and koszonom send word: NOT TESTED'; do
+            if [ "$(grep -Fxc "$field" "$report")" -ne 1 ]; then
+              echo "::error::Missing or duplicate voice evidence field: $field"
+              exit 1
+            fi
+          done
+          if [ "$(grep -Ec '^Official ChatGPT installed: (YES|NO)
+      - name: Publish runtime diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALYA-ANDROID-RUNTIME-LOG
+          path: |
+            android-runtime.log
+            android-activities.log
+            android-window.log
+            android-activity-top.log
+            android-audio.log
+            android-audio-policy.log
+            android-media-projection.log
+            android-package.log
+            android-chatgpt-package.log
+            android-chatgpt-capture-eligibility.log
+            android-audio-flinger.log
+            android-capture-capability-audit.log
+            android-voice-acceptance.txt
+            android-launch.png
+          retention-days: 7
+      - name: Publish installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALYA-YODA-ANDROID-APK
+          path: android-one-icon/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+ "$report")" -ne 1 ]; then
+            echo "::error::Official ChatGPT installation verdict is missing or ambiguous."
+            exit 1
+          fi
           echo "::notice::Smoke test does not prove ChatGPT capture, muting or live RVC."
       - name: Publish runtime diagnostics
         if: always()
