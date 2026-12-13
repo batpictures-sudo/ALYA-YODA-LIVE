@@ -18,6 +18,22 @@ collect_diagnostics() {
   adb shell dumpsys package "$PACKAGE" > android-package.log || true
   # Official ChatGPT presence is an independent prerequisite, not proof of audio capture.
   adb shell pm path com.openai.chatgpt > android-chatgpt-package.log 2>&1 || true
+  # The target app's manifest playback-capture policy is a prerequisite for
+  # Android AudioPlaybackCapture. A missing package cannot establish eligibility.
+  # Record what is actually observable; never infer opt-in from package presence.
+  {
+    echo "Official ChatGPT playback capture eligibility audit"
+    if grep -q '^package:' android-chatgpt-package.log; then
+      echo "Package installed: YES"
+      adb shell dumpsys package com.openai.chatgpt | grep -Ei 'targetSdk|allowAudioPlaybackCapture|audioPlaybackCapture|versionName' | head -60 || true
+      echo "Playback capture eligibility: UNVERIFIED (manifest and runtime policy require explicit validation)"
+    else
+      echo "Package installed: NO"
+      echo "Playback capture eligibility: BLOCKED (official target application absent)"
+    fi
+    echo "AudioPlaybackCapture requires target-app capture permission and user-approved MediaProjection."
+    echo "It does not itself guarantee suppression of the target application's original speaker output."
+  } > android-chatgpt-capture-eligibility.log
   adb shell dumpsys media.audio_flinger > android-audio-flinger.log || true
   # Manifest-level capability audit: declared permissions are not proof of capture.
   { echo "APK permissions:"; aapt dump permissions "$APK" 2>&1 || true; echo; echo "ChatGPT package:"; cat android-chatgpt-package.log 2>/dev/null || true; echo; echo "MediaProjection state:"; grep -Ei "projection|package|uid" android-media-projection.log | head -80 || true; } > android-capture-capability-audit.log
