@@ -94,61 +94,11 @@ jobs:
           echo '~~~text' >> "$GITHUB_STEP_SUMMARY"
           cat android-voice-acceptance.txt >> "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
-          if ! grep -Eq '^Product acceptance: (BLOCKED|PASS)        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-ANDROID-RUNTIME-LOG
-          path: |
-            android-runtime.log
-            android-activities.log
-            android-window.log
-            android-activity-top.log
-            android-audio.log
-            android-audio-policy.log
-            android-media-projection.log
-            android-package.log
-            android-chatgpt-package.log
-            android-audio-flinger.log
-            android-capture-capability-audit.log
-            android-voice-acceptance.txt
-            android-launch.png
-          retention-days: 7
-      - name: Publish installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-YODA-ANDROID-APK
-          path: android-one-icon/app/build/outputs/apk/debug/*.apk
-          retention-days: 7
- android-voice-acceptance.txt; then
+          if ! grep -Eq '^Product acceptance: (BLOCKED|PASS)$' android-voice-acceptance.txt; then
             echo "::error::Voice acceptance report lacks a recognized product verdict."
             exit 1
           fi
-          if grep -q '^Product acceptance: BLOCKED        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-ANDROID-RUNTIME-LOG
-          path: |
-            android-runtime.log
-            android-activities.log
-            android-window.log
-            android-activity-top.log
-            android-audio.log
-            android-audio-policy.log
-            android-media-projection.log
-            android-package.log
-            android-chatgpt-package.log
-            android-audio-flinger.log
-            android-capture-capability-audit.log
-            android-voice-acceptance.txt
-            android-launch.png
-          retention-days: 7
-      - name: Publish installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-YODA-ANDROID-APK
-          path: android-one-icon/app/build/outputs/apk/debug/*.apk
-          retention-days: 7
- android-voice-acceptance.txt; then
+          if grep -q '^Product acceptance: BLOCKED$' android-voice-acceptance.txt; then
             echo "::notice::Android smoke pass is NOT voice product acceptance; official ChatGPT capture/mute and RVC remain unverified."
           fi
       - name: Publish runtime diagnostics
