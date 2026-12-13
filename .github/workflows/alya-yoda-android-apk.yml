@@ -48,7 +48,26 @@ jobs:
           gradle-version: '8.10.2'
       - name: Assemble APK
         working-directory: android-one-icon
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          # Maven Central may temporarily return HTTP 429 on shared public runners.
+          # Retry only that transient dependency-download failure; preserve all other errors.
+          for attempt in 1 2 3; do
+            log="/tmp/alya-gradle-attempt-${attempt}.log"
+            if gradle --no-daemon :app:assembleDebug 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'Received status code 429|HTTP (response )?429|Too Many Requests' "$log"; then
+              echo "::error::Gradle failed without HTTP 429; not retrying."
+              exit 1
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Maven dependency downloads still rate-limited after 3 attempts."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "::warning::Dependency repository returned HTTP 429; retrying in ${delay}s (attempt ${attempt}/3)."
+            sleep "$delay"
+          done
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
