@@ -82,13 +82,13 @@ if [ -n "$CURRENT_FOCUS" ]; then
     echo "::error::Yoda is resumed, but another window currently receives input"
     exit 1
   fi
-elif ! printf '%s\n' "$FOCUSED_APP" | grep -Fq "$PACKAGE"; then
-  echo "::error::Neither current window focus nor focused app confirms Yoda"
+else
+  echo "::error::mCurrentFocus is unavailable; mFocusedApp alone cannot prove input focus"
   exit 1
 fi
 echo "Android resumed foreground activity and window focus verified"
 # Require a non-empty screen capture as diagnostic evidence, not proof of voice I/O.
-if [ ! -s android-launch.png ]; then
+if [ ! -s android-launch.png ] || [ "$(od -An -tx1 -N8 android-launch.png | tr -d ' \n')" != "89504e470d0a1a0a" ]; then
   echo "::error::Emulator screenshot was not captured"
   exit 1
 fi
