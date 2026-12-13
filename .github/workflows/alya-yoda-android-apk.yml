@@ -85,124 +85,22 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [ ! -s android-voice-acceptance.txt ]; then
-            echo "::error::Missing Android voice acceptance report; emulator outcome cannot be audited."
-            echo "Voice acceptance report missing — NOT VERIFIED" >> "$GITHUB_STEP_SUMMARY"
+          report=android-voice-acceptance.txt
+          if [ ! -s "$report" ]; then
+            echo "::error::Missing Android voice acceptance report."
             exit 1
           fi
-          echo "### Android voice acceptance (not an APK release approval)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Android voice acceptance (not release approval)" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~text' >> "$GITHUB_STEP_SUMMARY"
-          cat android-voice-acceptance.txt >> "$GITHUB_STEP_SUMMARY"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
-          # Require a complete, internally consistent verdict, not merely one BLOCKED line.
-          # An emulator launch cannot certify voice capture or a release APK.
-          if [ "$(grep -c '^Product acceptance: BLOCKED
-            echo "::error::Voice acceptance must remain BLOCKED until an independent end-to-end ChatGPT capture, mute, and RVC test exists."
-            exit 1
-          fi
-          echo "::notice::Android smoke pass is NOT voice product acceptance; official ChatGPT capture/mute and RVC remain unverified."
-      - name: Publish runtime diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-ANDROID-RUNTIME-LOG
-          path: |
-            android-runtime.log
-            android-activities.log
-            android-window.log
-            android-activity-top.log
-            android-audio.log
-            android-audio-policy.log
-            android-media-projection.log
-            android-package.log
-            android-chatgpt-package.log
-            android-chatgpt-capture-eligibility.log
-            android-audio-flinger.log
-            android-capture-capability-audit.log
-            android-voice-acceptance.txt
-            android-launch.png
-          retention-days: 7
-      - name: Publish installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-YODA-ANDROID-APK
-          path: android-one-icon/app/build/outputs/apk/debug/*.apk
-          retention-days: 7
- android-voice-acceptance.txt)" -ne 1 ] ||
-             [ "$(grep -Ec '^Android smoke test: (PASS|FAIL)' android-voice-acceptance.txt)" -ne 1 ] ||
-             grep -Eq '^(Product acceptance: PASS|ChatGPT playback captured: (YES|PASS)|Original ChatGPT audio muted: (YES|PASS)|SZUK YODA 300 live RVC output: (YES|PASS))
-            echo "::error::Voice acceptance must remain BLOCKED until an independent end-to-end ChatGPT capture, mute, and RVC test exists."
-            exit 1
-          fi
-          echo "::notice::Android smoke pass is NOT voice product acceptance; official ChatGPT capture/mute and RVC remain unverified."
-      - name: Publish runtime diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-ANDROID-RUNTIME-LOG
-          path: |
-            android-runtime.log
-            android-activities.log
-            android-window.log
-            android-activity-top.log
-            android-audio.log
-            android-audio-policy.log
-            android-media-projection.log
-            android-package.log
-            android-chatgpt-package.log
-            android-chatgpt-capture-eligibility.log
-            android-audio-flinger.log
-            android-capture-capability-audit.log
-            android-voice-acceptance.txt
-            android-launch.png
-          retention-days: 7
-      - name: Publish installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-YODA-ANDROID-APK
-          path: android-one-icon/app/build/outputs/apk/debug/*.apk
-          retention-days: 7
- android-voice-acceptance.txt; then
+          if [ "$(grep -c '^Product acceptance: BLOCKED$' "$report")" -ne 1 ] ||
+             [ "$(grep -Ec '^Android smoke test: (PASS|FAIL)$' "$report")" -ne 1 ] ||
+             grep -Eq '^(Product acceptance: PASS|ChatGPT playback captured: (YES|PASS)|Original ChatGPT audio muted: (YES|PASS)|SZUK YODA 300 live RVC output: (YES|PASS))$' "$report"; then
             echo "::error::Inconsistent or unsupported Android voice acceptance verdict."
             exit 1
           fi
-          if ! grep -q '^Product acceptance: BLOCKED
-            echo "::error::Voice acceptance must remain BLOCKED until an independent end-to-end ChatGPT capture, mute, and RVC test exists."
-            exit 1
-          fi
-          echo "::notice::Android smoke pass is NOT voice product acceptance; official ChatGPT capture/mute and RVC remain unverified."
-      - name: Publish runtime diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-ANDROID-RUNTIME-LOG
-          path: |
-            android-runtime.log
-            android-activities.log
-            android-window.log
-            android-activity-top.log
-            android-audio.log
-            android-audio-policy.log
-            android-media-projection.log
-            android-package.log
-            android-chatgpt-package.log
-            android-chatgpt-capture-eligibility.log
-            android-audio-flinger.log
-            android-capture-capability-audit.log
-            android-voice-acceptance.txt
-            android-launch.png
-          retention-days: 7
-      - name: Publish installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALYA-YODA-ANDROID-APK
-          path: android-one-icon/app/build/outputs/apk/debug/*.apk
-          retention-days: 7
- android-voice-acceptance.txt; then
-            echo "::error::Voice acceptance must remain BLOCKED until an independent end-to-end ChatGPT capture, mute, and RVC test exists."
-            exit 1
-          fi
-          echo "::notice::Android smoke pass is NOT voice product acceptance; official ChatGPT capture/mute and RVC remain unverified."
+          echo "::notice::Smoke test does not prove ChatGPT capture, muting or live RVC."
       - name: Publish runtime diagnostics
         if: always()
         uses: actions/upload-artifact@v4
