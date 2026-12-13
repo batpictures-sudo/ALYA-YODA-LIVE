@@ -139,6 +139,7 @@ jobs:
             android-window.log
             android-activity-top.log
             android-audio.log
+            android-wired-audio-audit.log
             android-audio-policy.log
             android-media-projection.log
             android-package.log
