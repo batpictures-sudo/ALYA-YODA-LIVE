@@ -141,7 +141,11 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
     echo '### Android voice acceptance (not an APK release)'
     echo 'Smoke launch and focus: **PASS**.'
-    echo 'Official ChatGPT app: **not installed on this emulator**.'
+    if grep -q '^package:' android-chatgpt-package.log; then
+      echo 'Official ChatGPT app: **installed** (capture still unverified).'
+    else
+      echo 'Official ChatGPT app: **not installed on this emulator**.'
+    fi
     echo 'Cross-app capture, original-audio mute, wake/send words and live SZUK YODA 300 RVC: **NOT VERIFIED**.'
     echo 'Product acceptance: **BLOCKED**. This workflow success must not be interpreted as a working voice bridge.'
   } >> "$GITHUB_STEP_SUMMARY"
