@@ -78,6 +78,7 @@ jobs:
             android-package.log
             android-chatgpt-package.log
             android-audio-flinger.log
+            android-capture-capability-audit.log
             android-launch.png
           retention-days: 7
       - name: Publish installer
