@@ -25,7 +25,29 @@ collect_diagnostics() {
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
-trap collect_diagnostics EXIT
+# Preserve a machine-readable verdict even when installation, launch or focus fails.
+# The EXIT trap must not replace the original failing exit code.
+finalize_smoke_test() {
+  local status=$?
+  trap - EXIT
+  collect_diagnostics
+  if [ "$status" -ne 0 ]; then
+    {
+      echo "Android smoke test: FAIL (exit code $status)"
+      echo "Official ChatGPT installed: $(grep -q '^package:' android-chatgpt-package.log && echo YES || echo NO)"
+      echo "ChatGPT playback captured: NOT TESTED"
+      echo "Original ChatGPT audio muted: NOT TESTED"
+      echo "SZUK YODA 300 live RVC output: NOT TESTED"
+      echo "Yoda wake word and koszonom send word: NOT TESTED"
+      echo "Product acceptance: BLOCKED"
+    } > android-voice-acceptance.txt
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      printf '\n### Android voice acceptance\nSmoke launch and focus: **FAIL** (exit code %s).\nProduct acceptance: **BLOCKED**.\n' "$status" >> "$GITHUB_STEP_SUMMARY"
+    fi
+  fi
+  exit "$status"
+}
+trap finalize_smoke_test EXIT
 adb shell pm path "$PACKAGE" | grep -q '^package:'
 # Monkey can leave launcher AddItemActivity on top (observed in run 48983857381).
 # Start the resolved launcher component directly instead.
