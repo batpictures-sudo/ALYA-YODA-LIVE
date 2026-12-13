@@ -13,6 +13,15 @@ collect_diagnostics() {
   adb shell dumpsys activity top > android-activity-top.log || true
   # Audio routing/capture state is diagnostic only; it cannot prove ChatGPT voice interception.
   adb shell dumpsys audio > android-audio.log || true
+  # Wired headset/speaker routing evidence (emulators may expose no physical jack).
+  # This is an observation only, never a successful wired-output verdict.
+  {
+    echo "Wired audio output routing audit"
+    echo "Emulator cannot establish physical 3.5 mm speaker behavior."
+    echo "Audio device inventory and connected-device records:"
+    grep -Ei "wired_headset|wired_headphone|headphone|usb_headset|usb_device|device.*(out|connected)|AUDIO_DEVICE_OUT" android-audio.log | head -100 || true
+    echo "Physical wired output: NOT TESTED"
+  } > android-wired-audio-audit.log
   adb shell dumpsys media.audio_policy > android-audio-policy.log || true
   adb shell dumpsys media_projection > android-media-projection.log || true
   adb shell dumpsys package "$PACKAGE" > android-package.log || true
