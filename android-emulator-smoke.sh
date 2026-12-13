@@ -20,6 +20,8 @@ collect_diagnostics() {
   # Official ChatGPT presence is an independent prerequisite, not proof of audio capture.
   adb shell pm path com.openai.chatgpt > android-chatgpt-package.log 2>&1 || true
   adb shell dumpsys media.audio_flinger > android-audio-flinger.log || true
+  # Manifest-level capability audit: declared permissions are not proof of capture.
+  { echo "APK permissions:"; aapt dump permissions "$APK" 2>&1 || true; echo; echo "ChatGPT package:"; cat android-chatgpt-package.log 2>/dev/null || true; echo; echo "MediaProjection state:"; grep -Ei "projection|package|uid" android-media-projection.log | head -80 || true; } > android-capture-capability-audit.log
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
