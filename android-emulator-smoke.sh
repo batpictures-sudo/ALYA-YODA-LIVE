@@ -4,8 +4,7 @@ set -euo pipefail
 PACKAGE=hu.alya.yoda
 APK=$(find android-one-icon/app/build/outputs/apk/debug -name '*.apk' -print -quit)
 test -n "$APK"
-adb install -r "$APK"
-adb logcat -c
+# Install and launch must both be covered by the failure-report EXIT trap.
 # Preserve runtime evidence even when launch or foreground verification fails.
 collect_diagnostics() {
   adb logcat -d > android-runtime.log || true
@@ -48,6 +47,8 @@ finalize_smoke_test() {
   exit "$status"
 }
 trap finalize_smoke_test EXIT
+adb logcat -c
+adb install -r "$APK"
 adb shell pm path "$PACKAGE" | grep -q '^package:'
 # Monkey can leave launcher AddItemActivity on top (observed in run 48983857381).
 # Start the resolved launcher component directly instead.
