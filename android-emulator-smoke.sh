@@ -181,20 +181,39 @@ if ! grep -Fq 'package="hu.alya.yoda"' android-ui-hierarchy.xml; then
   echo "::error::Android UI hierarchy has no Yoda-owned accessibility nodes"
   exit 1
 fi
-# Check that the Yoda-owned hierarchy has a visible, enabled element.
-# Package ownership alone can be satisfied by an empty/inert root view.
-# This is a UI smoke assertion, NOT an assertion that any voice feature works.
-if ! grep -E 'package="hu\.alya\.yoda"[^>]*enabled="true"[^>]*bounds="\\[[0-9]+,[0-9]+\\]\\[[0-9]+,[0-9]+\\]"' android-ui-hierarchy.xml > /dev/null; then
-  echo "::error::Yoda UI hierarchy has no enabled node with screen bounds"
-  exit 1
-fi
-{
-  echo "Android Yoda UI accessibility smoke audit"
-  echo "Yoda-owned nodes: $(grep -o 'package="hu.alya.yoda"' android-ui-hierarchy.xml | wc -l | tr -d ' ')"
-  echo "Enabled bounded Yoda nodes: $(grep -Eo '<node[^>]*package="hu.alya.yoda"[^>]*enabled="true"[^>]*bounds="\\[[0-9]+,[0-9]+\\]\\[[0-9]+,[0-9]+\\]"' android-ui-hierarchy.xml | wc -l | tr -d ' ')"
-  echo "UI visibility: SMOKE CHECK ONLY; voice controls and speech are NOT VERIFIED"
-} > android-ui-audit.log
-echo "Android UI hierarchy includes enabled, bounded Yoda-owned nodes"
+# Parse XML attributes instead of depending on their order or regex backslash escaping.
+# Require a positive-area, enabled Yoda-owned accessibility node.
+# This is a UI smoke assertion, NOT evidence of working voice features.
+python3 - <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse("android-ui-hierarchy.xml").getroot()
+except (ET.ParseError, OSError) as exc:
+    print(f"::error::Invalid Android UI hierarchy XML: {exc}")
+    sys.exit(1)
+owned = [n for n in root.iter("node") if n.get("package") == "hu.alya.yoda"]
+bounded = []
+for node in owned:
+    if node.get("enabled") != "true":
+        continue
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if match:
+        x1, y1, x2, y2 = map(int, match.groups())
+        if x2 > x1 and y2 > y1:
+            bounded.append(node)
+with open("android-ui-audit.log", "w", encoding="utf-8") as report:
+    report.write("Android Yoda UI accessibility smoke audit\n")
+    report.write(f"Yoda-owned nodes: {len(owned)}\n")
+    report.write(f"Enabled positive-area Yoda nodes: {len(bounded)}\n")
+    report.write("UI visibility: SMOKE CHECK ONLY; voice controls and speech are NOT VERIFIED\n")
+if not bounded:
+    print("::error::Yoda UI hierarchy has no enabled node with positive-area screen bounds")
+    sys.exit(1)
+print(f"Android UI hierarchy includes {len(bounded)} enabled, bounded Yoda-owned nodes")
+PY
 # Distinguish an emulator smoke pass from the end-to-end voice acceptance criteria.
 # The current CI has no installed official ChatGPT app, no verified cross-app
 # capture/mute and no measured live RVC output. Do not silently promote a
