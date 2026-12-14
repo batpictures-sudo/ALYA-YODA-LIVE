@@ -209,6 +209,7 @@ try:
     offset = 8
     seen_idat = False
     seen_iend = False
+    compressed_idat = bytearray()
     while offset < len(data):
         if len(data) - offset < 12:
             raise ValueError("truncated PNG chunk header")
@@ -225,6 +226,7 @@ try:
             raise ValueError("IHDR must be the first PNG chunk")
         if chunk_type == b"IDAT":
             seen_idat = True
+            compressed_idat.extend(data[offset + 8:end - 4])
         if chunk_type == b"IEND":
             if chunk_length != 0 or end != len(data):
                 raise ValueError("invalid or nonterminal IEND")
@@ -233,7 +235,14 @@ try:
         offset = end
     if not seen_idat or not seen_iend:
         raise ValueError("PNG missing IDAT data or terminal IEND")
-except (OSError, ValueError, struct.error) as exc:
+    # Chunk CRCs alone do not prove that the image payload is decompressible.
+    # Validate the zlib stream, including its checksum and end-of-stream marker.
+    decoder = zlib.decompressobj()
+    decoder.decompress(compressed_idat)
+    decoder.flush()
+    if not decoder.eof or decoder.unused_data:
+        raise ValueError("PNG IDAT zlib stream is incomplete or has trailing data")
+except (OSError, ValueError, struct.error, zlib.error) as exc:
     print(f"::error::Invalid emulator screenshot: {exc}")
     sys.exit(1)
 print(f"Fresh emulator screenshot validated: {width}x{height}")
