@@ -276,8 +276,14 @@ except (OSError, ValueError, struct.error, zlib.error) as exc:
     sys.exit(1)
 print(f"Fresh emulator screenshot validated: {width}x{height}")
 PY
+# Surface the actual exception chain in Actions logs, not just a generic failure.
+# The 49356901804 run crashed in GeckoRuntime LifecycleListener.onResume:
+# a null Handler was dereferenced during MainActivity resume.
 if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | grep -q 'hu.alya.yoda'; then
-  echo "::error::Android crash/ANR found in runtime log"
+  echo "::group::Yoda Android crash / ANR stack trace"
+  grep -E -A 65 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | tail -160 || true
+  echo "::endgroup::"
+  echo "::error::Yoda crashed during startup; inspect the exception chain above (GeckoRuntime lifecycle initialization in run 49356901804)"
   exit 1
 fi
 # A focused window and screenshot do not necessarily imply that the application
