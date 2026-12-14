@@ -181,7 +181,20 @@ if ! grep -Fq 'package="hu.alya.yoda"' android-ui-hierarchy.xml; then
   echo "::error::Android UI hierarchy has no Yoda-owned accessibility nodes"
   exit 1
 fi
-echo "Android UI hierarchy includes Yoda-owned nodes"
+# Check that the Yoda-owned hierarchy has a visible, enabled element.
+# Package ownership alone can be satisfied by an empty/inert root view.
+# This is a UI smoke assertion, NOT an assertion that any voice feature works.
+if ! grep -E 'package="hu\.alya\.yoda"[^>]*enabled="true"[^>]*bounds="\\[[0-9]+,[0-9]+\\]\\[[0-9]+,[0-9]+\\]"' android-ui-hierarchy.xml > /dev/null; then
+  echo "::error::Yoda UI hierarchy has no enabled node with screen bounds"
+  exit 1
+fi
+{
+  echo "Android Yoda UI accessibility smoke audit"
+  echo "Yoda-owned nodes: $(grep -o 'package="hu.alya.yoda"' android-ui-hierarchy.xml | wc -l | tr -d ' ')"
+  echo "Enabled bounded Yoda nodes: $(grep -Eo '<node[^>]*package="hu.alya.yoda"[^>]*enabled="true"[^>]*bounds="\\[[0-9]+,[0-9]+\\]\\[[0-9]+,[0-9]+\\]"' android-ui-hierarchy.xml | wc -l | tr -d ' ')"
+  echo "UI visibility: SMOKE CHECK ONLY; voice controls and speech are NOT VERIFIED"
+} > android-ui-audit.log
+echo "Android UI hierarchy includes enabled, bounded Yoda-owned nodes"
 # Distinguish an emulator smoke pass from the end-to-end voice acceptance criteria.
 # The current CI has no installed official ChatGPT app, no verified cross-app
 # capture/mute and no measured live RVC output. Do not silently promote a
