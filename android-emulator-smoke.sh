@@ -63,6 +63,10 @@ collect_diagnostics() {
     echo "MediaProjection state:"
     grep -Ei "projection|package|uid" android-media-projection.log | head -80 || true
   } > android-capture-capability-audit.log
+  # Capture the accessibility/UI hierarchy to detect an empty or system-only launch.
+  # This is UI evidence only; it cannot establish the voice bridge works.
+  adb shell uiautomator dump /sdcard/alya-ui.xml > android-ui-dump-command.log 2>&1 || true
+  adb pull /sdcard/alya-ui.xml android-ui-hierarchy.xml > /dev/null 2>&1 || true
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
@@ -166,6 +170,18 @@ if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | gre
   echo "::error::Android crash/ANR found in runtime log"
   exit 1
 fi
+# A focused window and screenshot do not necessarily imply that the application
+# exposes a usable view. Preserve the hierarchy as evidence, and fail if it
+# contains no nodes owned by our package (e.g. a system-only permission screen).
+if [ ! -s android-ui-hierarchy.xml ]; then
+  echo "::error::Android UI hierarchy dump is missing or empty"
+  exit 1
+fi
+if ! grep -Fq 'package="hu.alya.yoda"' android-ui-hierarchy.xml; then
+  echo "::error::Android UI hierarchy has no Yoda-owned accessibility nodes"
+  exit 1
+fi
+echo "Android UI hierarchy includes Yoda-owned nodes"
 # Distinguish an emulator smoke pass from the end-to-end voice acceptance criteria.
 # The current CI has no installed official ChatGPT app, no verified cross-app
 # capture/mute and no measured live RVC output. Do not silently promote a
