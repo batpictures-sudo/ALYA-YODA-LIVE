@@ -65,8 +65,16 @@ collect_diagnostics() {
   } > android-capture-capability-audit.log
   # Capture the accessibility/UI hierarchy to detect an empty or system-only launch.
   # This is UI evidence only; it cannot establish the voice bridge works.
-  adb shell uiautomator dump /sdcard/alya-ui.xml > android-ui-dump-command.log 2>&1 || true
-  adb pull /sdcard/alya-ui.xml android-ui-hierarchy.xml > /dev/null 2>&1 || true
+  # Delete both previous copies before every dump. Otherwise a failed UIAutomator
+  # command can leave a stale XML from the first launch or overlay retry, and
+  # incorrectly pass the foreground UI check.
+  rm -f android-ui-hierarchy.xml
+  adb shell rm -f /sdcard/alya-ui.xml || true
+  if adb shell uiautomator dump /sdcard/alya-ui.xml > android-ui-dump-command.log 2>&1; then
+    adb pull /sdcard/alya-ui.xml android-ui-hierarchy.xml >> android-ui-dump-command.log 2>&1 || true
+  else
+    echo "UIAutomator dump failed; no prior hierarchy may be reused" >> android-ui-dump-command.log
+  fi
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
