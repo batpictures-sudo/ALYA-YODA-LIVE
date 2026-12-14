@@ -161,6 +161,8 @@ jobs:
             android-capture-capability-audit.log
             android-voice-acceptance.txt
             android-launch.png
+            android-ui-hierarchy.xml
+            android-ui-dump-command.log
             android-apk-sha256.txt
           retention-days: 7
       - name: Publish installer
