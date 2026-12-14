@@ -79,7 +79,13 @@ jobs:
           fi
           test -s "${apks[0]}" || { echo '::error::Built APK is empty.'; exit 1; }
           # Reject a mispackaged APK before installing or publishing it.
-          apk_package=$(aapt dump badging "${apks[0]}" | grep '^package:' | head -1)
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
+          if [ ! -x "$AAPT" ]; then
+            echo "::error::Android SDK aapt is missing: $AAPT"
+            exit 1
+          fi
+          apk_package=$("$AAPT" dump badging "${apks[0]}" | grep '^package:' | head -1)
           if [[ "$apk_package" != *"name='hu.alya.yoda'"* ]]; then
             echo "::error::Unexpected APK package identity: $apk_package"
             exit 1
