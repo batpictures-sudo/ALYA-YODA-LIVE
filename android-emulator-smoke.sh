@@ -209,6 +209,7 @@ try:
     offset = 8
     seen_idat = False
     seen_iend = False
+    idat_finished = False
     compressed_idat = bytearray()
     while offset < len(data):
         if len(data) - offset < 12:
@@ -224,9 +225,18 @@ try:
             raise ValueError(f"PNG chunk CRC mismatch: {chunk_type!r}")
         if offset == 8 and (chunk_type != b"IHDR" or chunk_length != 13):
             raise ValueError("IHDR must be the first PNG chunk")
+        # PNG requires consecutive IDAT chunks. A later IDAT after an
+        # ancillary chunk is malformed even when its CRC and zlib data pass.
+        if seen_idat and chunk_type != b"IDAT":
+            idat_finished = True
         if chunk_type == b"IDAT":
+            if idat_finished:
+                raise ValueError("non-consecutive PNG IDAT chunks")
             seen_idat = True
             compressed_idat.extend(data[offset + 8:end - 4])
+        # Unknown critical chunks cannot safely be ignored by a PNG decoder.
+        if chunk_type not in (b"IHDR", b"PLTE", b"IDAT", b"IEND") and (chunk_type[0] & 0x20) == 0:
+            raise ValueError(f"unknown critical PNG chunk: {chunk_type!r}")
         if chunk_type == b"IEND":
             if chunk_length != 0 or end != len(data):
                 raise ValueError("invalid or nonterminal IEND")
