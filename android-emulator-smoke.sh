@@ -204,8 +204,35 @@ try:
     actual_crc = zlib.crc32(data[12:29]) & 0xffffffff
     if actual_crc != expected_crc:
         raise ValueError("IHDR CRC mismatch")
-    if b"IEND" not in data[33:]:
-        raise ValueError("missing PNG end marker")
+    # Walk every PNG chunk. A stray IEND byte sequence inside compressed data
+    # must not count as a valid terminal chunk; reject truncation and bad CRCs.
+    offset = 8
+    seen_idat = False
+    seen_iend = False
+    while offset < len(data):
+        if len(data) - offset < 12:
+            raise ValueError("truncated PNG chunk header")
+        chunk_length = struct.unpack(">I", data[offset:offset + 4])[0]
+        chunk_type = data[offset + 4:offset + 8]
+        end = offset + 12 + chunk_length
+        if end > len(data):
+            raise ValueError("truncated PNG chunk payload")
+        chunk_crc = struct.unpack(">I", data[end - 4:end])[0]
+        computed_crc = zlib.crc32(data[offset + 4:end - 4]) & 0xffffffff
+        if chunk_crc != computed_crc:
+            raise ValueError(f"PNG chunk CRC mismatch: {chunk_type!r}")
+        if offset == 8 and (chunk_type != b"IHDR" or chunk_length != 13):
+            raise ValueError("IHDR must be the first PNG chunk")
+        if chunk_type == b"IDAT":
+            seen_idat = True
+        if chunk_type == b"IEND":
+            if chunk_length != 0 or end != len(data):
+                raise ValueError("invalid or nonterminal IEND")
+            seen_iend = True
+            break
+        offset = end
+    if not seen_idat or not seen_iend:
+        raise ValueError("PNG missing IDAT data or terminal IEND")
 except (OSError, ValueError, struct.error) as exc:
     print(f"::error::Invalid emulator screenshot: {exc}")
     sys.exit(1)
