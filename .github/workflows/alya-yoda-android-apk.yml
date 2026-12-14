@@ -78,6 +78,12 @@ jobs:
             exit 1
           fi
           test -s "${apks[0]}" || { echo '::error::Built APK is empty.'; exit 1; }
+          # Reject a mispackaged APK before installing or publishing it.
+          apk_package=$(aapt dump badging "${apks[0]}" | grep '^package:' | head -1)
+          if [[ "$apk_package" != *"name='hu.alya.yoda'"* ]]; then
+            echo "::error::Unexpected APK package identity: $apk_package"
+            exit 1
+          fi
           sha256sum "${apks[0]}" | tee android-apk-sha256.txt
       - name: Enable emulator acceleration
         run: |
