@@ -47,7 +47,22 @@ collect_diagnostics() {
   # Include eligibility audit in the existing uploaded diagnostics artifact.
   cat android-chatgpt-capture-eligibility.log >> android-chatgpt-package.log
   # Manifest-level capability audit: declared permissions are not proof of capture.
-  { echo "APK permissions:"; aapt dump permissions "$APK" 2>&1 || true; echo; echo "ChatGPT package:"; cat android-chatgpt-package.log 2>/dev/null || true; echo; echo "MediaProjection state:"; grep -Ei "projection|package|uid" android-media-projection.log | head -80 || true; } > android-capture-capability-audit.log
+  {
+    echo "APK permissions (Android SDK build-tools 35.0.0):"
+    SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+    AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
+    if [ -x "$AAPT" ]; then
+      "$AAPT" dump permissions "$APK" 2>&1 || echo "APK permission inspection failed"
+    else
+      echo "APK permission inspection unavailable: $AAPT missing"
+    fi
+    echo
+    echo "ChatGPT package:"
+    cat android-chatgpt-package.log 2>/dev/null || true
+    echo
+    echo "MediaProjection state:"
+    grep -Ei "projection|package|uid" android-media-projection.log | head -80 || true
+  } > android-capture-capability-audit.log
   adb shell screencap -p /sdcard/alya-launch.png || true
   adb pull /sdcard/alya-launch.png android-launch.png || true
 }
