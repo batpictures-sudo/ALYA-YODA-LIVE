@@ -247,8 +247,20 @@ try:
         raise ValueError("PNG IDAT expands beyond expected screenshot size")
     if not decoder.eof or decoder.unused_data:
         raise ValueError("PNG IDAT zlib stream is incomplete or has trailing data")
-    if not inflated:
-        raise ValueError("PNG IDAT contains no decompressed image data")
+    # A complete zlib stream may still encode too few rows or invalid filter bytes.
+    # Android screencap produces 8-bit RGB (type 2) or RGBA (type 6),
+    # non-interlaced; require exactly one filter byte and all pixels per row.
+    bit_depth = data[24]
+    color_type = data[25]
+    compression, filtering, interlace = data[26:29]
+    if bit_depth != 8 or color_type not in (2, 6) or (compression, filtering, interlace) != (0, 0, 0):
+        raise ValueError("unsupported Android screenshot PNG format")
+    channels = 3 if color_type == 2 else 4
+    row_size = 1 + width * channels
+    if len(inflated) != height * row_size:
+        raise ValueError("PNG IDAT does not contain exactly the expected scanlines")
+    if any(inflated[row * row_size] > 4 for row in range(height)):
+        raise ValueError("PNG scanline has an invalid filter method")
 except (OSError, ValueError, struct.error, zlib.error) as exc:
     print(f"::error::Invalid emulator screenshot: {exc}")
     sys.exit(1)
