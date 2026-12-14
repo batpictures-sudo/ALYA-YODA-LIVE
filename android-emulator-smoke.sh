@@ -237,11 +237,18 @@ try:
         raise ValueError("PNG missing IDAT data or terminal IEND")
     # Chunk CRCs alone do not prove that the image payload is decompressible.
     # Validate the zlib stream, including its checksum and end-of-stream marker.
+    # Bound decompression: a valid-CRC IDAT can still contain a zip bomb.
+    # Android screenshots are 8-bit RGB/RGBA; cap the inflated stream to
+    # 4 bytes per pixel plus one filter byte per scanline.
+    max_inflated = height * (width * 4 + 1)
     decoder = zlib.decompressobj()
-    decoder.decompress(compressed_idat)
-    decoder.flush()
+    inflated = decoder.decompress(compressed_idat, max_inflated + 1)
+    if len(inflated) > max_inflated or decoder.unconsumed_tail:
+        raise ValueError("PNG IDAT expands beyond expected screenshot size")
     if not decoder.eof or decoder.unused_data:
         raise ValueError("PNG IDAT zlib stream is incomplete or has trailing data")
+    if not inflated:
+        raise ValueError("PNG IDAT contains no decompressed image data")
 except (OSError, ValueError, struct.error, zlib.error) as exc:
     print(f"::error::Invalid emulator screenshot: {exc}")
     sys.exit(1)
