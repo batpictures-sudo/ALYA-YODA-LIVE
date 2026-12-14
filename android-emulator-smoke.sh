@@ -192,7 +192,7 @@ from pathlib import Path
 path = Path("android-launch.png")
 try:
     data = path.read_bytes()
-    if len(data) < 33 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+    if len(data) < 33 or data[:8] != bytes((137, 80, 78, 71, 13, 10, 26, 10)):
         raise ValueError("missing PNG header or IHDR")
     length = struct.unpack(">I", data[8:12])[0]
     if length != 13 or data[12:16] != b"IHDR":
