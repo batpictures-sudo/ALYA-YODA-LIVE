@@ -75,8 +75,15 @@ collect_diagnostics() {
   else
     echo "UIAutomator dump failed; no prior hierarchy may be reused" >> android-ui-dump-command.log
   fi
-  adb shell screencap -p /sdcard/alya-launch.png || true
-  adb pull /sdcard/alya-launch.png android-launch.png || true
+  # Never accept an old screenshot after a failed screencap or adb pull.
+  # The PNG signature assertion below must inspect this launch only.
+  rm -f android-launch.png
+  adb shell rm -f /sdcard/alya-launch.png || true
+  if adb shell screencap -p /sdcard/alya-launch.png; then
+    adb pull /sdcard/alya-launch.png android-launch.png || true
+  else
+    echo "::warning::Emulator screenshot capture failed; stale image cannot be reused"
+  fi
 }
 # Preserve a machine-readable verdict even when installation, launch or focus fails.
 # The EXIT trap must not replace the original failing exit code.
