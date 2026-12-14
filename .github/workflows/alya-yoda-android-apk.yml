@@ -3,11 +3,9 @@ on:
   push:
     branches: ["experiment/alya-yoda-android-one-icon-20261122"]
   workflow_dispatch:
-  pull_request:
-    branches: ["main"]
 concurrency:
-  # Push and PR events for this experiment share the same build resources.
-  # Avoid simultaneous Maven downloads from the same public runner IP pool.
+  # This experimental branch builds on push or explicit dispatch only.
+  # Avoid duplicate PR builds and preserve writable dependency caches on push.
   group: alya-yoda-android-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
@@ -110,7 +108,7 @@ jobs:
           disable-animations: true
           script: bash android-emulator-smoke.sh
       - name: Check voice acceptance report integrity
-        if: always()
+        if: success()
         shell: bash
         run: |
           report=android-voice-acceptance.txt
