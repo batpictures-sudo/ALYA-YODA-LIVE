@@ -181,6 +181,36 @@ if [ ! -s android-launch.png ] || [ "$(od -An -tx1 -N8 android-launch.png | tr -
   echo "::error::Emulator screenshot was not captured"
   exit 1
 fi
+# Validate the PNG structure and positive image dimensions, not merely its 8-byte
+# signature. A truncated capture can have a valid signature but no usable image.
+python3 - <<'PY'
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+path = Path("android-launch.png")
+try:
+    data = path.read_bytes()
+    if len(data) < 33 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+        raise ValueError("missing PNG header or IHDR")
+    length = struct.unpack(">I", data[8:12])[0]
+    if length != 13 or data[12:16] != b"IHDR":
+        raise ValueError("invalid PNG IHDR")
+    width, height = struct.unpack(">II", data[16:24])
+    if width == 0 or height == 0 or width > 16384 or height > 16384:
+        raise ValueError(f"invalid dimensions {width}x{height}")
+    expected_crc = struct.unpack(">I", data[29:33])[0]
+    actual_crc = zlib.crc32(data[12:29]) & 0xffffffff
+    if actual_crc != expected_crc:
+        raise ValueError("IHDR CRC mismatch")
+    if b"IEND" not in data[33:]:
+        raise ValueError("missing PNG end marker")
+except (OSError, ValueError, struct.error) as exc:
+    print(f"::error::Invalid emulator screenshot: {exc}")
+    sys.exit(1)
+print(f"Fresh emulator screenshot validated: {width}x{height}")
+PY
 if grep -E -A 15 'FATAL EXCEPTION|ANR in hu.alya.yoda' android-runtime.log | grep -q 'hu.alya.yoda'; then
   echo "::error::Android crash/ANR found in runtime log"
   exit 1
